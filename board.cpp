@@ -72,7 +72,7 @@ void Board::draw(sf::RenderWindow& window) const
             {
                 square.setFillColor(sf::Color(106, 168, 79));
             }
-            
+
             window.draw(square);
 
             if (squares[row][col])
@@ -165,6 +165,12 @@ void Board::handleClick(int mouseX, int mouseY)
     }
 
     // Case 4: Move the selected piece
+    if (!squares[selectedRow][selectedCol]->isValidMove(
+            selectedRow, selectedCol, row, col))
+    {
+        return;
+    }
+
     movePiece(selectedRow, selectedCol, row, col);
 
     // Clear selection after movement
