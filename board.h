@@ -15,10 +15,20 @@ private:
 
     sf::Font font;
 
+    // Selected piece position
+    int selectedRow = -1;
+    int selectedCol = -1;
+
     void initializePieces();
 
 public:
     Board();
 
     void draw(sf::RenderWindow& window) const;
+
+    void handleClick(int mouseX, int mouseY);
+
+    void movePiece(int fromRow, int fromCol,
+                   int toRow, int toCol);
 };
+

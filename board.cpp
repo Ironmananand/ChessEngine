@@ -1,5 +1,6 @@
 
 #include "Board.h"
+#include <utility>
 #include <stdexcept>
 
 Board::Board()
@@ -66,6 +67,12 @@ void Board::draw(sf::RenderWindow& window) const
             square.setFillColor(
                 (row + col) % 2 == 0 ? light : dark);
 
+            // Highlight selected square
+            if (row == selectedRow && col == selectedCol)
+            {
+                square.setFillColor(sf::Color(106, 168, 79));
+            }
+            
             window.draw(square);
 
             if (squares[row][col])
@@ -108,4 +115,67 @@ void Board::draw(sf::RenderWindow& window) const
             }
         }
     }
+}
+
+
+void Board::handleClick(int mouseX, int mouseY)
+{
+    // Ignore clicks outside the board
+    if (mouseX < 0 || mouseY < 0 ||
+        mouseX >= SIZE * CELL_SIZE ||
+        mouseY >= SIZE * CELL_SIZE)
+    {
+        return;
+    }
+
+    // Convert pixel coordinates to board coordinates
+    int col = mouseX / CELL_SIZE;
+    int row = mouseY / CELL_SIZE;
+
+    // Case 1: No piece is currently selected
+    if (selectedRow == -1)
+    {
+        if (squares[row][col])
+        {
+            selectedRow = row;
+            selectedCol = col;
+        }
+
+        return;
+    }
+
+    // Case 2: Click on the same piece to deselect
+    if (row == selectedRow && col == selectedCol)
+    {
+        selectedRow = -1;
+        selectedCol = -1;
+
+        return;
+    }
+
+    // Case 3: Select another piece of the same color
+    if (squares[row][col] &&
+        squares[row][col]->getColor() ==
+        squares[selectedRow][selectedCol]->getColor())
+    {
+        selectedRow = row;
+        selectedCol = col;
+
+        return;
+    }
+
+    // Case 4: Move the selected piece
+    movePiece(selectedRow, selectedCol, row, col);
+
+    // Clear selection after movement
+    selectedRow = -1;
+    selectedCol = -1;
+}
+
+
+void Board::movePiece(int fromRow, int fromCol,
+                      int toRow, int toCol)
+{
+    squares[toRow][toCol] =
+        std::move(squares[fromRow][fromCol]);
 }

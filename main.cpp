@@ -9,7 +9,8 @@ int main()
     {
         sf::RenderWindow window(
             sf::VideoMode({640, 640}),
-            "Chess Engine"
+            "Chess Engine",
+            sf::Style::Titlebar | sf::Style::Close
         );
 
         window.setFramerateLimit(60);
@@ -24,7 +25,23 @@ int main()
                 {
                     window.close();
                 }
+
+                // Handle mouse clicks
+                if (const auto* mouse =
+                    event->getIf<sf::Event::MouseButtonPressed>())
+                {
+                    if (mouse->button == sf::Mouse::Button::Left)
+                    {
+                        board.handleClick(
+                            mouse->position.x,
+                            mouse->position.y
+                        );
+                    }
+                }
             }
+
+            if (!window.isOpen())
+                break;
 
             window.clear();
 
