@@ -18,8 +18,12 @@ private:
     // Selected piece position
     int selectedRow = -1;
     int selectedCol = -1;
+    Color currentTurn = Color::White;
 
-    void initializePieces();
+    bool isPathClear(int fr, int fc, int tr, int tc) const;
+
+    bool isLegalMove(int fr, int fc, int tr, int tc) const;
+        void initializePieces();
 
 public:
     Board();

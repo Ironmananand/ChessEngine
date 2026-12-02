@@ -135,7 +135,8 @@ void Board::handleClick(int mouseX, int mouseY)
     // Case 1: No piece is currently selected
     if (selectedRow == -1)
     {
-        if (squares[row][col])
+        if (squares[row][col] &&
+            squares[row][col]->getColor() == currentTurn)
         {
             selectedRow = row;
             selectedCol = col;
@@ -165,14 +166,16 @@ void Board::handleClick(int mouseX, int mouseY)
     }
 
     // Case 4: Move the selected piece
-    if (!squares[selectedRow][selectedCol]->isValidMove(
-            selectedRow, selectedCol, row, col))
+    if (!isLegalMove(selectedRow, selectedCol, row, col))
     {
         return;
     }
 
     movePiece(selectedRow, selectedCol, row, col);
-
+    currentTurn = currentTurn == Color::White
+              ? Color::Black
+              : Color::White; 
+              
     // Clear selection after movement
     selectedRow = -1;
     selectedCol = -1;
@@ -184,4 +187,79 @@ void Board::movePiece(int fromRow, int fromCol,
 {
     squares[toRow][toCol] =
         std::move(squares[fromRow][fromCol]);
+}
+
+bool Board::isPathClear(int fr, int fc,
+                        int tr, int tc) const
+{
+    int rowStep = (tr > fr) - (tr < fr);
+    int colStep = (tc > fc) - (tc < fc);
+
+    int row = fr + rowStep;
+    int col = fc + colStep;
+
+    while (row != tr || col != tc)
+    {
+        if (squares[row][col])
+            return false;
+
+        row += rowStep;
+        col += colStep;
+    }
+
+    return true;
+}
+
+bool Board::isLegalMove(int fr, int fc,
+                        int tr, int tc) const
+{
+    // Check board boundaries
+    if (fr < 0 || fr >= SIZE || fc < 0 || fc >= SIZE ||
+        tr < 0 || tr >= SIZE || tc < 0 || tc >= SIZE)
+        return false;
+
+    const Piece* piece = squares[fr][fc].get();
+    const Piece* target = squares[tr][tc].get();
+
+    if (!piece)
+        return false;
+
+    // Check current player's turn
+    if (piece->getColor() != currentTurn)
+        return false;
+
+    // Cannot capture own piece
+    if (target && target->getColor() == piece->getColor())
+        return false;
+
+    // Cannot capture the king
+    if (dynamic_cast<const King*>(target))
+        return false;
+
+    // Check basic movement pattern
+    if (!piece->isValidMove(fr, fc, tr, tc))
+        return false;
+
+    // Special pawn restrictions
+    if (dynamic_cast<const Pawn*>(piece))
+    {
+        if (fc == tc)
+        {
+            // Forward movement requires empty square
+            if (target)
+                return false;
+
+            return isPathClear(fr, fc, tr, tc);
+        }
+
+        // Diagonal movement requires enemy piece
+        return target != nullptr;
+    }
+
+    // Knights can jump over pieces
+    if (dynamic_cast<const Knight*>(piece))
+        return true;
+
+    // All other pieces require a clear path
+    return isPathClear(fr, fc, tr, tc);
 }
