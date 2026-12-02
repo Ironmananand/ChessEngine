@@ -1,0 +1,111 @@
+
+#include "Board.h"
+#include <stdexcept>
+
+Board::Board()
+{
+    if (!font.openFromFile(
+        "C:/Windows/Fonts/seguisym.ttf"))
+    {
+        throw std::runtime_error("Font loading failed");
+    }
+
+    initializePieces();
+}
+
+void Board::initializePieces()
+{
+    // Black pieces
+    squares[0][0] = std::make_unique<Rook>(Color::Black);
+    squares[0][1] = std::make_unique<Knight>(Color::Black);
+    squares[0][2] = std::make_unique<Bishop>(Color::Black);
+    squares[0][3] = std::make_unique<Queen>(Color::Black);
+    squares[0][4] = std::make_unique<King>(Color::Black);
+    squares[0][5] = std::make_unique<Bishop>(Color::Black);
+    squares[0][6] = std::make_unique<Knight>(Color::Black);
+    squares[0][7] = std::make_unique<Rook>(Color::Black);
+
+    // White pieces
+    squares[7][0] = std::make_unique<Rook>(Color::White);
+    squares[7][1] = std::make_unique<Knight>(Color::White);
+    squares[7][2] = std::make_unique<Bishop>(Color::White);
+    squares[7][3] = std::make_unique<Queen>(Color::White);
+    squares[7][4] = std::make_unique<King>(Color::White);
+    squares[7][5] = std::make_unique<Bishop>(Color::White);
+    squares[7][6] = std::make_unique<Knight>(Color::White);
+    squares[7][7] = std::make_unique<Rook>(Color::White);
+
+    // Pawns
+    for (int col = 0; col < SIZE; col++)
+    {
+        squares[1][col] =
+            std::make_unique<Pawn>(Color::Black);
+
+        squares[6][col] =
+            std::make_unique<Pawn>(Color::White);
+    }
+}
+
+void Board::draw(sf::RenderWindow& window) const
+{
+    const sf::Color light(240, 217, 181);
+    const sf::Color dark(181, 136, 99);
+
+    for (int row = 0; row < SIZE; row++)
+    {
+        for (int col = 0; col < SIZE; col++)
+        {
+            float x = col * CELL_SIZE;
+            float y = row * CELL_SIZE;
+
+            sf::RectangleShape square(
+                {CELL_SIZE, CELL_SIZE});
+
+            square.setPosition({x, y});
+
+            square.setFillColor(
+                (row + col) % 2 == 0 ? light : dark);
+
+            window.draw(square);
+
+            if (squares[row][col])
+            {
+                sf::Text text(font);
+
+                text.setString(sf::String(
+                    squares[row][col]->getSymbol()));
+
+                text.setCharacterSize(65);
+
+                bool white =
+                    squares[row][col]->getColor()
+                    == Color::White;
+
+                text.setFillColor(
+                    white ? sf::Color::White
+                          : sf::Color::Black);
+
+                text.setOutlineColor(
+                    white ? sf::Color::Black
+                          : sf::Color::White);
+
+                text.setOutlineThickness(0.8f);
+
+                // Center the piece inside the square
+                auto bounds = text.getLocalBounds();
+
+                text.setOrigin({
+                    bounds.position.x + bounds.size.x / 2,
+                    bounds.position.y + bounds.size.y / 2
+                });
+
+                text.setPosition({
+                    x + CELL_SIZE / 2,
+                    y + CELL_SIZE / 2
+                });
+
+                window.draw(text);
+            }
+        }
+    }
+}
