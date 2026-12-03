@@ -74,7 +74,41 @@ void Board::draw(sf::RenderWindow& window) const
             }
 
             window.draw(square);
+            
+            // Highlight possible moves green dots 
+            if (selectedRow != -1 &&
+                isLegalMove(selectedRow, selectedCol, row, col))
+            {
+                if (!squares[row][col])
+                {
+                    // Green dot for empty destination
+                    sf::CircleShape dot(10.0f);
 
+                    dot.setFillColor(sf::Color(40, 140, 60, 180));
+                    dot.setOrigin({10.0f, 10.0f});
+
+                    dot.setPosition({
+                        x + CELL_SIZE / 2,
+                        y + CELL_SIZE / 2
+                    });
+
+                    window.draw(dot);
+                }
+                else
+                {
+                    // Green border for possible capture
+                    sf::RectangleShape border({
+                        CELL_SIZE, CELL_SIZE
+                    });
+
+                    border.setPosition({x, y});
+                    border.setFillColor(sf::Color::Transparent);
+                    border.setOutlineColor(sf::Color(40, 140, 60));
+                    border.setOutlineThickness(-5.0f);
+
+                    window.draw(border);
+                }
+            }
             if (squares[row][col])
             {
                 sf::Text text(font);
