@@ -42,7 +42,10 @@ int main()
 
             if (!window.isOpen())
                 break;
-
+            
+            window.setTitle(
+                sf::String("Chess Engine | ") + board.getGameStatus()
+            );
             window.clear();
 
             board.draw(window);

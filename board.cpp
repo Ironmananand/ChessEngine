@@ -84,7 +84,7 @@ void Board::draw(sf::RenderWindow& window)
                     square.setFillColor(sf::Color(210, 65, 65));
                 }
             }
-            
+
             window.draw(square);
 
             // Highlight possible moves green dots 
@@ -166,6 +166,8 @@ void Board::draw(sf::RenderWindow& window)
 
 void Board::handleClick(int mouseX, int mouseY)
 {
+    if (gameOver)
+        return;
     // Ignore clicks outside the board
     if (mouseX < 0 || mouseY < 0 ||
         mouseX >= SIZE * CELL_SIZE ||
@@ -225,6 +227,8 @@ void Board::handleClick(int mouseX, int mouseY)
     // Clear selection after movement
     selectedRow = -1;
     selectedCol = -1;
+
+    updateGameStatus();
 }
 
 
@@ -398,5 +402,68 @@ bool Board::isKingSafeAfterMove(int fr, int fc,
     squares[tr][tc] = std::move(capturedPiece);
 
     return safe;
+}
+
+bool Board::hasLegalMoves()
+{
+    for (int fr = 0; fr < SIZE; fr++)
+    {
+        for (int fc = 0; fc < SIZE; fc++)
+        {
+            if (!squares[fr][fc] ||
+                squares[fr][fc]->getColor() != currentTurn)
+            {
+                continue;
+            }
+
+            for (int tr = 0; tr < SIZE; tr++)
+            {
+                for (int tc = 0; tc < SIZE; tc++)
+                {
+                    if (isLegalMove(fr, fc, tr, tc))
+                        return true;
+                }
+            }
+        }
+    }
+
+    return false;
+}
+
+void Board::updateGameStatus()
+{
+    bool inCheck = isInCheck(currentTurn);
+    bool canMove = hasLegalMoves();
+
+    if (!canMove)
+    {
+        gameOver = true;
+
+        if (inCheck)
+        {
+            gameStatus = currentTurn == Color::White
+                ? "Checkmate! Black wins"
+                : "Checkmate! White wins";
+        }
+        else
+        {
+            gameStatus = "Stalemate! Draw";
+        }
+
+        return;
+    }
+
+    if (currentTurn == Color::White)
+    {
+        gameStatus = inCheck
+            ? "White's turn - CHECK!"
+            : "White's turn";
+    }
+    else
+    {
+        gameStatus = inCheck
+            ? "Black's turn - CHECK!"
+            : "Black's turn";
+    }
 }
 

@@ -18,7 +18,16 @@ private:
     // Selected piece position
     int selectedRow = -1;
     int selectedCol = -1;
+
     Color currentTurn = Color::White;
+
+    bool gameOver = false;
+
+    bool hasLegalMoves();
+    void updateGameStatus();
+
+    sf::String gameStatus = "White's turn";
+
 
     bool isPathClear(int fr, int fc, int tr, int tc) const;
 
@@ -34,7 +43,10 @@ private:
 
 public:
     Board();
-
+    sf::String getGameStatus() const
+    {
+        return gameStatus;
+    }
     void draw(sf::RenderWindow& window);
 
     void handleClick(int mouseX, int mouseY);
