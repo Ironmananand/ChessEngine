@@ -47,11 +47,12 @@ void Board::initializePieces()
     }
 }
 
-void Board::draw(sf::RenderWindow& window) const
+void Board::draw(sf::RenderWindow& window) 
 {
     const sf::Color light(240, 217, 181);
     const sf::Color dark(181, 136, 99);
-
+    bool whiteInCheck = isInCheck(Color::White);
+    bool blackInCheck = isInCheck(Color::Black);
     for (int row = 0; row < SIZE; row++)
     {
         for (int col = 0; col < SIZE; col++)
@@ -72,9 +73,20 @@ void Board::draw(sf::RenderWindow& window) const
             {
                 square.setFillColor(sf::Color(106, 168, 79));
             }
+            // Highlight king in check
+            if (dynamic_cast<const King*>(squares[row][col].get()))
+            {
+                Color color = squares[row][col]->getColor();
 
-            window.draw(square);
+                if ((color == Color::White && whiteInCheck) ||
+                    (color == Color::Black && blackInCheck))
+                {
+                    square.setFillColor(sf::Color(210, 65, 65));
+                }
+            }
             
+            window.draw(square);
+
             // Highlight possible moves green dots 
             if (selectedRow != -1 &&
                 isLegalMove(selectedRow, selectedCol, row, col))
@@ -245,7 +257,7 @@ bool Board::isPathClear(int fr, int fc,
 }
 
 bool Board::isLegalMove(int fr, int fc,
-                        int tr, int tc) const
+                        int tr, int tc) 
 {
     // Check board boundaries
     if (fr < 0 || fr >= SIZE || fc < 0 || fc >= SIZE ||
@@ -279,21 +291,112 @@ bool Board::isLegalMove(int fr, int fc,
     {
         if (fc == tc)
         {
-            // Forward movement requires empty square
             if (target)
                 return false;
 
-            return isPathClear(fr, fc, tr, tc);
+            if (!isPathClear(fr, fc, tr, tc))
+                return false;
         }
-
-        // Diagonal movement requires enemy piece
-        return target != nullptr;
+        else
+        {
+            if (!target)
+                return false;
+        }
+    }
+    else if (!dynamic_cast<const Knight*>(piece))
+    {
+        if (!isPathClear(fr, fc, tr, tc))
+            return false;
     }
 
-    // Knights can jump over pieces
-    if (dynamic_cast<const Knight*>(piece))
-        return true;
+    // Final king safety validation
+    return isKingSafeAfterMove(fr, fc, tr, tc);
+    }
 
-    // All other pieces require a clear path
-    return isPathClear(fr, fc, tr, tc);
+bool Board::isSquareAttacked(int row, int col,
+                             Color attackerColor) const
+{
+    for (int r = 0; r < SIZE; r++)
+    {
+        for (int c = 0; c < SIZE; c++)
+        {
+            const Piece* piece = squares[r][c].get();
+
+            if (!piece || piece->getColor() != attackerColor)
+                continue;
+
+            // Pawns attack diagonally
+            if (dynamic_cast<const Pawn*>(piece))
+            {
+                int direction =
+                    attackerColor == Color::White ? -1 : 1;
+
+                if (row - r == direction &&
+                    std::abs(col - c) == 1)
+                    return true;
+
+                continue;
+            }
+
+            // Check geometric movement
+            if (!piece->isValidMove(r, c, row, col))
+                continue;
+
+            // Knights do not require a clear path
+            if (dynamic_cast<const Knight*>(piece))
+                return true;
+
+            if (isPathClear(r, c, row, col))
+                return true;
+        }
+    }
+
+    return false;
 }
+
+bool Board::isInCheck(Color color) const
+{
+    Color opponent = color == Color::White
+                     ? Color::Black
+                     : Color::White;
+
+    for (int row = 0; row < SIZE; row++)
+    {
+        for (int col = 0; col < SIZE; col++)
+        {
+            const Piece* piece = squares[row][col].get();
+
+            if (piece &&
+                piece->getColor() == color &&
+                dynamic_cast<const King*>(piece))
+            {
+                return isSquareAttacked(row, col, opponent);
+            }
+        }
+    }
+
+    return false;
+}
+
+bool Board::isKingSafeAfterMove(int fr, int fc,
+                                int tr, int tc)
+{
+    Color color = squares[fr][fc]->getColor();
+
+    // Save destination piece
+    auto capturedPiece = std::move(squares[tr][tc]);
+
+    // Temporarily perform the move
+    squares[tr][tc] = std::move(squares[fr][fc]);
+
+    // Check king safety
+    bool safe = !isInCheck(color);
+
+    // Restore original board
+    squares[fr][fc] = std::move(squares[tr][tc]);
+
+    squares[tr][tc] = std::move(capturedPiece);
+
+    return safe;
+}
+

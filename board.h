@@ -22,13 +22,20 @@ private:
 
     bool isPathClear(int fr, int fc, int tr, int tc) const;
 
-    bool isLegalMove(int fr, int fc, int tr, int tc) const;
+    bool isLegalMove(int fr, int fc, int tr, int tc);
+    bool isSquareAttacked(int row, int col,
+                      Color attackerColor) const;
+
+    bool isInCheck(Color color) const;
+
+    bool isKingSafeAfterMove(int fr, int fc,
+                            int tr, int tc);
         void initializePieces();
 
 public:
     Board();
 
-    void draw(sf::RenderWindow& window) const;
+    void draw(sf::RenderWindow& window);
 
     void handleClick(int mouseX, int mouseY);
 
