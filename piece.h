@@ -12,8 +12,17 @@ class Piece
 {
 protected:
     Color color;
-
+    bool hasMoved = false;
 public:
+    bool getHasMoved() const
+    {
+        return hasMoved;
+    }
+
+    void markMoved()
+    {
+        hasMoved = true;
+    }
     explicit Piece(Color c) : color(c) {}
 
     virtual ~Piece() = default;

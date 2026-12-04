@@ -236,8 +236,31 @@ void Board::handleClick(int mouseX, int mouseY)
 void Board::movePiece(int fromRow, int fromCol,
                       int toRow, int toCol)
 {
+    Piece* piece = squares[fromRow][fromCol].get();
+
+    // Handle castling
+    if (dynamic_cast<King*>(piece) &&
+        fromRow == toRow &&
+        std::abs(toCol - fromCol) == 2)
+    {
+        bool kingSide = toCol > fromCol;
+
+        int rookFromCol = kingSide ? 7 : 0;
+        int rookToCol = kingSide ? 5 : 3;
+
+        // Move rook
+        squares[fromRow][rookToCol] =
+            std::move(squares[fromRow][rookFromCol]);
+
+        squares[fromRow][rookToCol]->markMoved();
+    }
+
+    // Move selected piece
     squares[toRow][toCol] =
         std::move(squares[fromRow][fromCol]);
+
+    // Record that piece has moved
+    squares[toRow][toCol]->markMoved();
 }
 
 bool Board::isPathClear(int fr, int fc,
@@ -286,6 +309,13 @@ bool Board::isLegalMove(int fr, int fc,
     // Cannot capture the king
     if (dynamic_cast<const King*>(target))
         return false;
+
+    // Special case: Castling
+    if (dynamic_cast<const King*>(piece) &&
+        fr == tr && std::abs(tc - fc) == 2)
+    {
+        return canCastle(fr, fc, tr, tc);
+    }
 
     // Check basic movement pattern
     if (!piece->isValidMove(fr, fc, tr, tc))
@@ -486,4 +516,72 @@ void Board::promotePawn(int row, int col)
         squares[row][col] =
             std::make_unique<Queen>(color);
     }
+}
+
+bool Board::canCastle(int fr, int fc, int tr, int tc)
+{
+    Piece* king = squares[fr][fc].get();
+
+    if (!dynamic_cast<King*>(king))
+        return false;
+
+    if (king->getHasMoved())
+        return false;
+
+    Color color = king->getColor();
+
+    int homeRow = color == Color::White ? 7 : 0;
+
+    // King must be on its original square
+    if (fr != homeRow || tr != fr || fc != 4)
+        return false;
+
+    if (tc != 2 && tc != 6)
+        return false;
+
+    bool kingSide = tc == 6;
+
+    int rookCol = kingSide ? 7 : 0;
+
+    Piece* rook = squares[fr][rookCol].get();
+
+    // Check corresponding rook
+    if (!dynamic_cast<Rook*>(rook))
+        return false;
+
+    if (rook->getColor() != color ||
+        rook->getHasMoved())
+        return false;
+
+    // Check empty squares between king and rook
+    if (!isPathClear(fr, fc, fr, rookCol))
+        return false;
+
+    // King cannot castle while in check
+    if (isInCheck(color))
+        return false;
+
+    int step = kingSide ? 1 : -1;
+
+    // Check intermediate square
+    if (!isKingSafeAfterMove(fr, fc, fr, fc + step))
+        return false;
+
+    // Simulate complete castling
+    int rookDestination = fc + step;
+
+    squares[fr][tc] = std::move(squares[fr][fc]);
+
+    squares[fr][rookDestination] =
+        std::move(squares[fr][rookCol]);
+
+    bool safe = !isInCheck(color);
+
+    // Restore original board
+    squares[fr][fc] = std::move(squares[fr][tc]);
+
+    squares[fr][rookCol] =
+        std::move(squares[fr][rookDestination]);
+
+    return safe;
 }

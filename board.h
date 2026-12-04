@@ -41,6 +41,7 @@ private:
                             int tr, int tc);
         void initializePieces();
         void promotePawn(int row, int col);
+        bool canCastle(int fr, int fc, int tr, int tc);
 
 public:
     Board();
