@@ -40,6 +40,7 @@ private:
     bool isKingSafeAfterMove(int fr, int fc,
                             int tr, int tc);
         void initializePieces();
+        void promotePawn(int row, int col);
 
 public:
     Board();

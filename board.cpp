@@ -220,6 +220,7 @@ void Board::handleClick(int mouseX, int mouseY)
     }
 
     movePiece(selectedRow, selectedCol, row, col);
+    promotePawn(row, col);
     currentTurn = currentTurn == Color::White
               ? Color::Black
               : Color::White; 
@@ -467,3 +468,22 @@ void Board::updateGameStatus()
     }
 }
 
+
+void Board::promotePawn(int row, int col)
+{
+    Piece* piece = squares[row][col].get();
+
+    // Check whether the piece is a pawn
+    if (!dynamic_cast<Pawn*>(piece))
+        return;
+
+    Color color = piece->getColor();
+
+    // Check whether pawn reached the final rank
+    if ((color == Color::White && row == 0) ||
+        (color == Color::Black && row == 7))
+    {
+        squares[row][col] =
+            std::make_unique<Queen>(color);
+    }
+}
