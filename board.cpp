@@ -483,7 +483,13 @@ void Board::updateGameStatus()
 
         return;
     }
-
+    // Check insufficient material
+    if (isInsufficientMaterial())
+    {
+        gameOver = true;
+        gameStatus = "Draw! Insufficient material";
+        return;
+    }
     if (currentTurn == Color::White)
     {
         gameStatus = inCheck
@@ -584,4 +590,73 @@ bool Board::canCastle(int fr, int fc, int tr, int tc)
         std::move(squares[fr][rookDestination]);
 
     return safe;
+}
+
+
+bool Board::isInsufficientMaterial() const
+{
+    int whiteBishops = 0;
+    int blackBishops = 0;
+    int knights = 0;
+
+    int whiteBishopSquare = -1;
+    int blackBishopSquare = -1;
+
+    for (int row = 0; row < SIZE; row++)
+    {
+        for (int col = 0; col < SIZE; col++)
+        {
+            const Piece* piece = squares[row][col].get();
+
+            // Ignore empty squares and kings
+            if (!piece || dynamic_cast<const King*>(piece))
+                continue;
+
+            // Count bishops
+            if (dynamic_cast<const Bishop*>(piece))
+            {
+                if (piece->getColor() == Color::White)
+                {
+                    whiteBishops++;
+                    whiteBishopSquare = (row + col) % 2;
+                }
+                else
+                {
+                    blackBishops++;
+                    blackBishopSquare = (row + col) % 2;
+                }
+            }
+            else if (dynamic_cast<const Knight*>(piece))
+            {
+                knights++;
+            }
+            else
+            {
+                // Pawn, rook or queen exists
+                return false;
+            }
+        }
+    }
+
+    int totalBishops = whiteBishops + blackBishops;
+
+    // King vs King
+    if (totalBishops == 0 && knights == 0)
+        return true;
+
+    // King + Bishop/Knight vs King
+    if (totalBishops + knights == 1)
+        return true;
+
+    // King + Bishop vs King + Bishop
+    // Both bishops on same-colored squares
+    if (whiteBishops == 1 &&
+        blackBishops == 1 &&
+        knights == 0 &&
+        whiteBishopSquare == blackBishopSquare)
+    {
+        return true;
+    }
+
+    return false;
 }
