@@ -91,7 +91,8 @@ void Board::draw(sf::RenderWindow& window)
             if (selectedRow != -1 &&
                 isLegalMove(selectedRow, selectedCol, row, col))
             {
-                if (!squares[row][col])
+                if (!squares[row][col] &&
+                            !isEnPassant(selectedRow, selectedCol, row, col))
                 {
                     // Green dot for empty destination
                     sf::CircleShape dot(10.0f);
@@ -238,6 +239,25 @@ void Board::movePiece(int fromRow, int fromCol,
 {
     Piece* piece = squares[fromRow][fromCol].get();
 
+    // Handle En Passant capture
+    if (isEnPassant(fromRow, fromCol, toRow, toCol))
+    {
+        squares[fromRow][toCol].reset();
+    }
+
+    // Reset previous En Passant opportunity
+    enPassantRow = -1;
+    enPassantCol = -1;
+
+    // Record pawn double-square movement
+    if (dynamic_cast<Pawn*>(piece) &&
+        fromCol == toCol &&
+        std::abs(toRow - fromRow) == 2)
+    {
+        enPassantRow = (fromRow + toRow) / 2;
+        enPassantCol = fromCol;
+    }
+
     // Handle castling
     if (dynamic_cast<King*>(piece) &&
         fromRow == toRow &&
@@ -248,7 +268,6 @@ void Board::movePiece(int fromRow, int fromCol,
         int rookFromCol = kingSide ? 7 : 0;
         int rookToCol = kingSide ? 5 : 3;
 
-        // Move rook
         squares[fromRow][rookToCol] =
             std::move(squares[fromRow][rookFromCol]);
 
@@ -259,7 +278,7 @@ void Board::movePiece(int fromRow, int fromCol,
     squares[toRow][toCol] =
         std::move(squares[fromRow][fromCol]);
 
-    // Record that piece has moved
+    // Record movement
     squares[toRow][toCol]->markMoved();
 }
 
@@ -334,7 +353,7 @@ bool Board::isLegalMove(int fr, int fc,
         }
         else
         {
-            if (!target)
+            if ((!target) && !isEnPassant(fr, fc, tr, tc))
                 return false;
         }
     }
@@ -418,19 +437,36 @@ bool Board::isKingSafeAfterMove(int fr, int fc,
 {
     Color color = squares[fr][fc]->getColor();
 
+    bool enPassant = isEnPassant(fr, fc, tr, tc);
+
     // Save destination piece
     auto capturedPiece = std::move(squares[tr][tc]);
 
-    // Temporarily perform the move
+    // Save En Passant captured pawn
+    std::unique_ptr<Piece> capturedPawn;
+
+    if (enPassant)
+    {
+        capturedPawn = std::move(squares[fr][tc]);
+    }
+
+    // Temporarily perform move
     squares[tr][tc] = std::move(squares[fr][fc]);
 
     // Check king safety
     bool safe = !isInCheck(color);
 
-    // Restore original board
+    // Restore moving piece
     squares[fr][fc] = std::move(squares[tr][tc]);
 
+    // Restore destination piece
     squares[tr][tc] = std::move(capturedPiece);
+
+    // Restore En Passant captured pawn
+    if (enPassant)
+    {
+        squares[fr][tc] = std::move(capturedPawn);
+    }
 
     return safe;
 }
@@ -659,4 +695,38 @@ bool Board::isInsufficientMaterial() const
     }
 
     return false;
+}
+
+bool Board::isEnPassant(int fr, int fc,
+                        int tr, int tc) const
+{
+    const Piece* piece = squares[fr][fc].get();
+
+    // Only pawns can perform En Passant
+    if (!dynamic_cast<const Pawn*>(piece))
+        return false;
+
+    // Check En Passant destination
+    if (tr != enPassantRow || tc != enPassantCol)
+        return false;
+
+    int direction =
+        piece->getColor() == Color::White ? -1 : 1;
+
+    // Check diagonal movement
+    if (tr - fr != direction ||
+        std::abs(tc - fc) != 1)
+        return false;
+
+    // Destination must be empty
+    if (squares[tr][tc])
+        return false;
+
+    // Check adjacent opponent pawn
+    const Piece* opponent = squares[fr][tc].get();
+
+    if (!dynamic_cast<const Pawn*>(opponent))
+        return false;
+
+    return opponent->getColor() != piece->getColor();
 }

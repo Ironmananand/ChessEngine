@@ -21,6 +21,9 @@ private:
 
     Color currentTurn = Color::White;
 
+    int enPassantRow = -1;
+    int enPassantCol = -1;
+
     bool gameOver = false;
 
     bool hasLegalMoves();
@@ -43,6 +46,7 @@ private:
     void promotePawn(int row, int col);
     bool canCastle(int fr, int fc, int tr, int tc);
     bool isInsufficientMaterial() const;
+    bool isEnPassant(int fr, int fc, int tr, int tc) const;
 
 
 public:
