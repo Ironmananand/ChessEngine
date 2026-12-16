@@ -1,13 +1,15 @@
-
+// to avoid redidfinition error 
 #pragma once
 #include <cmath>
 
+// user defined data type for color of pieces 
 enum class Color
 {
     White,
     Black
 };
 
+// the main abstract base class 
 class Piece
 {
 protected:
@@ -18,39 +20,43 @@ public:
     {
         return hasMoved;
     }
-
+    // updates the hasMoved variable to true when a piece is moved
     void markMoved()
     {
         hasMoved = true;
     }
+    // parametrised constructor to initialize the color of the piece
     explicit Piece(Color c) : color(c) {}
-
+    // virtual destructor ensures that derived class destructors are called correctly when deleting through a base class pointer
     virtual ~Piece() = default;
 
+    // getter for using the piece color outside the class
     Color getColor() const
     {
         return color;
     }
-
+    // the pure virtual functions 
     virtual wchar_t getSymbol() const = 0;
     virtual bool isValidMove(int fromRow, int fromCol,
                          int toRow, int toCol) const = 0;
 };
 
+
 class King : public Piece
 {
 public:
     King(Color c) : Piece(c) {}
-
+    // override keyword tells compiler to oveerride the virtual function of the base class
     wchar_t getSymbol() const override
     {
         return color == Color::White ? L'\u2654' : L'\u265A';
     }
+    // fr = from row, fc = from column, tr = to row, tc = to column
     bool isValidMove(int fr, int fc, int tr, int tc) const override
 {
     int dr = std::abs(tr - fr);
     int dc = std::abs(tc - fc);
-
+    // to ensure king moves only one square in any direction and not staying in the same position
     return dr <= 1 && dc <= 1 && (dr + dc > 0);
 }
 };
