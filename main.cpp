@@ -1,3 +1,6 @@
+// use this command to compile the program
+//   g++ main.cpp Board.cpp -o chess.exe -std=c++17 -lsfml-graphics -lsfml-window -lsfml-system
+
 
 #include <SFML/Graphics.hpp>
 #include <iostream>
